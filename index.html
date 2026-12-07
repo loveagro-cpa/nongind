@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영농조합법인 법인세 감면 계산</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 세무조정계산서처럼 단정하고 정확한 업무 도구. 결론(납부세액)이 먼저 보임
+   IDEA: 법인세 과세표준 및 세액조정계산서 - 칸마다 산식과 근거 조문이 붙은 서식
+   PICTURE: 상단의 흐름 띠(수입금액 → 구분소득 → 감면소득 → 세액)가 입력에 따라 즉시 바뀜
+   COLOUR and TYPE: 흰 바탕, 짙은 들녘 초록 주색, 연초록 보조, 도장 빨강은 경고에만 / Noto Sans KR
+   LAYOUT: 좌측 단계 목록(좁은 화면에선 가로 스크롤), 우측 서식. 숫자는 오른쪽 정렬 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#14201a,#e6efe8);--mut:light-dark(#5a6a60,#9fb2a6);
+--g:light-dark(#1d5c3a,#5fbf86);--g2:light-dark(#e8f2eb,#17261d);--line:light-dark(#d4ddd6,#2a3a30);
+--red:light-dark(#b3261e,#ff8a80);--amb:light-dark(#8a5a00,#f0c060);--amb2:light-dark(#fff6df,#2b2310);--card:light-dark(#fbfdfb,#121d16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:22px max(4vw,16px) 18px}
+:root[data-theme=dark] header{color:#08140d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header{color:#08140d}}
+h1{margin:0 0 4px;font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-weight:900;text-wrap:balance}
+header p{margin:0;opacity:.9;font-size:14px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.flow div{background:var(--g2);padding:14px 16px}
+.flow small{display:block;color:var(--mut);font-size:13px}
+.flow b{display:block;font-size:clamp(17px,2vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flow .hot b{color:var(--g)}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav{border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;min-height:44px}
+nav a span{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--g);display:grid;place-items:center;font-size:12px;color:var(--g);font-weight:700}
+nav a.on{background:var(--g2);font-weight:700}nav a.on span{background:var(--g);color:var(--bg)}
+nav .tools{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+main{padding:24px max(3vw,16px) 60px}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+h3{font-size:17px;margin:26px 0 8px;color:var(--g)}
+.lead{color:var(--mut);margin:0 0 16px;max-width:80ch}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 10px}
+th,td{border:1px solid var(--line);padding:7px 9px;vertical-align:middle;text-align:left}
+th{background:var(--g2);font-weight:700;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;background:var(--g2)}
+tr.key td{font-weight:900;font-size:15px}
+td.f{color:var(--mut);font-size:13px}
+td.law{font-size:12.5px;color:var(--mut)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-height:40px}
+input.num{text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--g)}
+td input,td select{border-color:transparent;background:transparent}
+td input:hover,td select:hover{border-color:var(--line)}
+button{font:inherit;font-size:14px;border:1px solid var(--g);background:var(--bg);color:var(--g);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
+button.pri{background:var(--g);color:var(--bg)}
+button.x{border:0;color:var(--red);padding:4px 8px;min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 18px}
+.grid label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.note{border-left:3px solid var(--g);background:var(--g2);padding:10px 14px;margin:10px 0;font-size:14px;border-radius:0 8px 8px 0}
+.warn{border-left-color:var(--red);background:light-dark(#fdeeee,#2a1414)}
+.chk{border-left-color:var(--amb);background:var(--amb2)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid currentColor;margin-left:4px;white-space:nowrap}
+.tag.ok{color:var(--g)}.tag.q{color:var(--amb)}.tag.no{color:var(--red)}
+.scroll{overflow-x:auto}
+pre{white-space:pre-wrap;background:var(--g2);padding:12px;border-radius:8px;font-size:13px}
+.big{font-size:clamp(26px,3vw,36px);font-weight:900;color:var(--g);font-variant-numeric:tabular-nums}
+details{margin:8px 0}summary{cursor:pointer;color:var(--g);font-weight:500}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut)}
+.drop.on{border-color:var(--g);background:var(--g2)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:8px}nav a{flex:none}nav{align-items:center}nav .tools{display:flex;flex:none;margin:0 0 0 8px;padding:0;border:0}nav .tools button{flex:none;white-space:nowrap}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow div:last-child{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media print{nav,.row button,.tools{display:none}.wrap{display:block}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>영농조합법인 법인세 감면 계산</h1>
+  <p>조세특례제한법 제66조 · 최저한세 · 농어촌특별세 · 법인지방소득세 — 수익·손익·세무조정을 등록하면 소득을 사업별로 구분하고, 산식과 과정을 보여드립니다.</p>
+</header>
+<div class="flow" id="flow"></div>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"><p>불러오는 중입니다…</p></main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+/* ===================== 기준 데이터 ===================== */
+const SEG={A:'가. 곡물 및 식량작물재배업',B:'나. 기타의 작물재배업',C:'다. 농작업대행업',D:'라. 농산물유통',E:'마. 농산물가공(식품제조업)',F:'바. 농어촌관광휴양업',G:'사-1. 기타 사업(목적사업 해당)',X:'사-2. 기타 사업(목적사업 외·비감면)'};
+const SEGS=Object.keys(SEG);
+const GRP={A:'식량작물재배업소득(전액 면제)',B:'식량작물 외 작물재배업소득(한도 면제)',N:'작물재배업 외 소득(한도 면제)',X:'비감면 소득'};
+const grpOf=s=>s==='A'?'A':s==='B'?'B':s==='X'?'X':'N';
+const STEPS=[['info','일반사항'],['rev','수익(목적사업)'],['pl','손익계정'],['adj','세무조정'],['inc','소득구분'],['exm','감면세액'],['mt','최저한세·농특세'],['loc','지방소득세'],['sum','요약·확인사항']];
+const SAMPLE={
+ info:{name:'○○영농조합법인 (예시)',bizNo:'',fyStart:'2026-01-01',fyEnd:'2026-12-31',reg:'Y',regNo:'',regDate:'2015-03-02',regEndOk:'Y',members:7,assoc:2,sme:'Y'},
+ rev:[
+  {name:'벼(쌀) 재배',seg:'A',pur:true,amt:850000000,cogs:610000000,sga:40000000},
+  {name:'콩·보리 재배',seg:'A',pur:true,amt:120000000,cogs:85000000,sga:6000000},
+  {name:'딸기 시설재배',seg:'B',pur:true,amt:350000000,cogs:230000000,sga:25000000},
+  {name:'농작업 대행(이앙·수확)',seg:'C',pur:true,amt:180000000,cogs:120000000,sga:9000000},
+  {name:'농산물 공동출하·유통',seg:'D',pur:true,amt:600000000,cogs:540000000,sga:20000000},
+  {name:'떡·쌀가공품 제조',seg:'E',pur:true,amt:400000000,cogs:300000000,sga:35000000},
+  {name:'농촌체험 관광',seg:'F',pur:true,amt:50000000,cogs:22000000,sga:6000000},
+  {name:'농자재 공동구매(정관 목적사업)',seg:'G',pur:true,amt:30000000,cogs:27000000,sga:1000000},
+  {name:'창고 임대(목적사업 외)',seg:'X',pur:false,amt:24000000,cogs:3000000,sga:0}],
+ com:{cogs:30000000,sga:120000000,basis:'cost'},
+ nop:[
+  {kind:'I',name:'이자수익',amt:6000000,attr:'X'},
+  {kind:'I',name:'농업보조금(벼 경영안정)',amt:15000000,attr:'A'},
+  {kind:'I',name:'잡이익',amt:4000000,attr:'COM'},
+  {kind:'E',name:'이자비용',amt:18000000,attr:'COM'},
+  {kind:'E',name:'유형자산처분손실',amt:2000000,attr:'COM'}],
+ adj:[
+  {side:'+',name:'법인세비용',amt:9000000,disp:'기타사외유출',attr:'COM'},
+  {side:'+',name:'접대비 한도초과',amt:3500000,disp:'기타사외유출',attr:'COM'},
+  {side:'+',name:'감가상각비 한도초과(가공설비)',amt:4200000,disp:'유보',attr:'E'},
+  {side:'-',name:'전기 대손충당금 한도초과 추인',amt:1200000,disp:'△유보',attr:'COM'}],
+ tax:{nol:0,nolAttr:'ratio',nontax:0,ded:0,dedEx:0,mtAdd:0,crMT:2000000,crNon:0,crNT:0,pen:0,pre:3000000,locPre:0,locPen:0,mtOn:'Y',mtOrder:'credit',ntExempt:'Y',locEx:0}
+};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S;try{S=JSON.parse(localStorage.getItem('yn66')||'null')}catch(e){S=null}
+if(!S||!S.info)S=clone(SAMPLE);
+const save=()=>{try{localStorage.setItem('yn66',JSON.stringify(S))}catch(e){}};
+
+/* ===================== 유틸 ===================== */
+const num=v=>{const x=Number(String(v??'').replace(/[^0-9.\-]/g,''));return isFinite(x)?x:0};
+const W=v=>{v=Math.trunc(v||0);return (v<0?'△':'')+Math.abs(v).toLocaleString('ko-KR')};
+const P=v=>(v*100).toLocaleString('ko-KR',{maximumFractionDigits:4})+'%';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fl=Math.floor;
+function months(a,b){const s=new Date(a+'T00:00:00'),e=new Date(b+'T00:00:00');if(isNaN(s)||isNaN(e)||e<s)return 12;
+ const e1=new Date(e);e1.setDate(e1.getDate()+1);let m=(e1.getFullYear()-s.getFullYear())*12+(e1.getMonth()-s.getMonth());
+ const t=new Date(s);t.setMonth(t.getMonth()+m);if(t>e1){m--;t.setMonth(t.getMonth()-1)} if(t<e1)m++;return Math.max(1,Math.min(12,m))}
+function prog(base,br){let t=0,lo=0,parts=[];for(const [hi,r] of br){if(base<=lo)break;const seg=Math.min(base,hi)-lo;t+=seg*r;parts.push(`${W(seg)}×${P(r)}`);lo=hi}return {t,txt:parts.join(' + ')}}
+const NAT_NEW=[[2e8,.10],[2e10,.20],[3e11,.22],[Infinity,.25]],NAT_OLD=[[2e8,.09],[2e10,.19],[3e11,.21],[Infinity,.24]];
+const LOC_NEW=[[2e8,.010],[2e10,.020],[3e11,.022],[Infinity,.025]],LOC_OLD=[[2e8,.009],[2e10,.019],[3e11,.021],[Infinity,.024]];
+const MT_GEN=[[1e10,.10],[1e11,.12],[Infinity,.17]];
+function taxWithMonths(base,br,m){if(base<=0)return {t:0,txt:'과세표준 0 이하'};
+ if(m>=12){const r=prog(base,br);return {t:fl(r.t),txt:r.txt}}
+ const conv=fl(base*12/m),r=prog(conv,br);return {t:fl(r.t*m/12),txt:`환산과표 ${W(base)}×12/${m}=${W(conv)} → (${r.txt}) × ${m}/12`}}
+
+/* ===================== 계산 엔진 ===================== */
+function calc(){
+ const I=S.info,T=S.tax,m=months(I.fyStart,I.fyEnd),n=num(I.members),newRate=(I.fyStart||'')>='2026-01-01';
+ const eff=r=>(r.seg!=='A'&&r.seg!=='B'&&r.seg!=='X'&&!r.pur)?'X':r.seg;
+ const z=()=>Object.fromEntries(SEGS.map(s=>[s,0]));
+ const rev=z(),dc=z(),ds=z();
+ S.rev.forEach(r=>{const s=eff(r);rev[s]+=num(r.amt);dc[s]+=num(r.cogs);ds[s]+=num(r.sga)});
+ const totRev=SEGS.reduce((a,s)=>a+rev[s],0),totDir=SEGS.reduce((a,s)=>a+dc[s]+ds[s],0);
+ const shRev=z(),shCost=z();SEGS.forEach(s=>{shRev[s]=totRev?rev[s]/totRev:0;shCost[s]=totDir?(dc[s]+ds[s])/totDir:shRev[s]});
+ const shC=S.com.basis==='rev'?shRev:shCost;
+ const alloc=(amt,sh)=>{const o=z();let acc=0,last=null;SEGS.forEach(s=>{o[s]=fl(amt*sh[s]);acc+=o[s];if(sh[s]>0)last=s});if(last)o[last]+=amt-acc;return o};
+ const cc=alloc(num(S.com.cogs),shC),cs=alloc(num(S.com.sga),shC);
+ const noi=z(),noe=z(),nIc=z(),nEc=z();let comI=0,comE=0;
+ S.nop.forEach(r=>{const a=num(r.amt);if(r.attr==='COM'){r.kind==='I'?comI+=a:comE+=a}else{(r.kind==='I'?noi:noe)[r.attr]+=a}});
+ const aI=alloc(comI,shRev),aE=alloc(comE,shC);
+ const adP=z(),adM=z();let cP=0,cM=0;const excl=[];
+ S.adj.forEach(r=>{const a=num(r.amt);if(r.side==='+'&&/법인세(비용|등)|법인지방소득세|지방소득세/.test(r.name||'')){excl.push(r);return}
+  if(r.attr==='COM'){r.side==='+'?cP+=a:cM+=a}else{(r.side==='+'?adP:adM)[r.attr]+=a}});
+ const aP=alloc(cP,shC),aM=alloc(cM,shC);
+ const seg={};SEGS.forEach(s=>{const gp=rev[s]-dc[s]-cc[s],op=gp-ds[s]-cs[s],pre=op+noi[s]+aI[s]-noe[s]-aE[s],inc=pre+adP[s]+aP[s]-adM[s]-aM[s];
+  seg[s]={rev:rev[s],dc:dc[s],cc:cc[s],ds:ds[s],cs:cs[s],gp,op,noi:noi[s]+aI[s],noe:noe[s]+aE[s],pre,adP:adP[s]+aP[s],adM:adM[s]+aM[s],inc}});
+ const inc=SEGS.reduce((a,s)=>a+seg[s].inc,0),pre=SEGS.reduce((a,s)=>a+seg[s].pre,0);
+ // 그룹
+ const G={A:0,B:0,N:0,X:0},GR={A:0,B:0,N:0,X:0};SEGS.forEach(s=>{G[grpOf(s)]+=seg[s].inc;GR[grpOf(s)]+=seg[s].rev});
+ // 과세표준
+ const nolLimRate=I.sme==='Y'?1:.8,nolLim=fl(Math.max(0,inc)*nolLimRate),nol=Math.min(num(T.nol),nolLim);
+ const base=Math.max(0,inc-nol-num(T.nontax)-num(T.ded));
+ // 감면대상 소득
+ const reg=I.reg==='Y'&&I.regEndOk==='Y';
+ const limB=6e8*n*m/12,limN=1.2e7*n*m/12;
+ const eA=Math.max(0,G.A),bRatio=GR.B>0?Math.min(1,limB/GR.B):1,eB=fl(Math.max(0,G.B)*bRatio),eN=fl(Math.min(Math.max(0,G.N),limN));
+ let eSum=reg?eA+eB+eN:0;
+ let nolEx=0;if(T.nolAttr==='ex')nolEx=nol;else if(T.nolAttr==='ratio')nolEx=inc>0?fl(nol*Math.min(1,eSum/inc)):0;
+ const exInc=Math.max(0,Math.min(base,eSum-nolEx-num(T.dedEx)));
+ // 산출세액
+ const br=newRate?NAT_NEW:NAT_OLD,tx=taxWithMonths(base,br,m),calcTax=tx.t;
+ const red0=base>0?fl(calcTax*exInc/base):0;
+ // 최저한세
+ const mtBase=base+num(T.mtAdd);let mtTax=0,mtTxt='';
+ if(I.sme==='Y'){mtTax=fl(mtBase*.07);mtTxt=`${W(mtBase)} × 7%`}else{const r=prog(mtBase,MT_GEN);mtTax=fl(r.t);mtTxt=r.txt}
+ const crMT0=Math.min(num(T.crMT),Math.max(0,calcTax-red0));
+ const after=calcTax-red0-crMT0;let red=red0,crMT=crMT0,cut=0,cutRed=0,cutCr=0;
+ if(T.mtOn==='Y'&&after<mtTax){cut=Math.min(mtTax-after,red0+crMT0);
+  if(T.mtOrder==='credit'){cutCr=Math.min(cut,crMT0);cutRed=cut-cutCr}else{cutRed=Math.min(cut,red0);cutCr=cut-cutRed}
+  red=red0-cutRed;crMT=crMT0-cutCr}
+ const crNon=Math.min(num(T.crNon),Math.max(0,calcTax-red-crMT));
+ const decided=calcTax-red-crMT-crNon,total=decided+num(T.pen),pay=total-num(T.pre);
+ // 농특세
+ const ntRed=T.ntExempt==='Y'?0:red,ntBase=ntRed+num(T.crNT),nt=fl(ntBase*.2);
+ // 지방소득세
+ const lbr=newRate?LOC_NEW:LOC_OLD,ltx=taxWithMonths(base,lbr,m),locRed=fl(ltx.t*Math.min(1,base?exInc/base:0)*num(T.locEx)/100),
+  locDec=ltx.t-locRed,locTot=locDec+num(T.locPen),locPay=locTot-num(T.locPre);
+ return {m,n,newRate,eff,rev,totRev,totDir,shRev,shCost,shC,seg,inc,pre,G,GR,nolLim,nolLimRate,nol,base,reg,limB,limN,bRatio,eA,eB,eN,eSum,nolEx,exInc,br,tx,calcTax,red0,mtBase,mtTax,mtTxt,crMT0,after,cut,cutRed,cutCr,red,crMT,crNon,decided,total,pay,ntRed,ntBase,nt,lbr,ltx,locRed,locDec,locTot,locPay,excl,comI,comE,cP,cM}}
+
+/* ===================== 렌더 공통 ===================== */
+const $=s=>document.querySelector(s),main=$('#main');
+let cur=(location.hash||'#info').slice(1);if(!STEPS.some(x=>x[0]===cur))cur='info';
+function nav(){$('#nav').innerHTML=STEPS.map((s,i)=>`<a href="#${s[0]}" class="${s[0]===cur?'on':''}"><span>${i+1}</span>${s[1]}</a>`).join('')+
+ `<div class="tools"><button id="bSample">예시 불러오기</button><button id="bClear">새로 작성</button><button id="bExport">저장(JSON)</button><button id="bImport">불러오기(JSON)</button></div>`;
+ $('#bSample').onclick=()=>{S=clone(SAMPLE);save();render()};
+ $('#bClear').onclick=()=>{S=clone(SAMPLE);S.info={...S.info,name:'',members:5,assoc:0};S.rev=[{name:'',seg:'A',pur:true,amt:0,cogs:0,sga:0}];S.nop=[];S.adj=[];S.com={cogs:0,sga:0,basis:'cost'};S.tax={...SAMPLE.tax,crMT:0,pre:0};save();render()};
+ $('#bExport').onclick=()=>{const t=JSON.stringify(S,null,1);try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=(S.info.name||'yeongnong')+'_감면계산.json';a.click()}catch(e){}
+  modal('저장 데이터',`<p class="lead">파일 저장이 막힌 환경에서는 아래 내용을 복사해 보관하시면 됩니다.</p><textarea rows="10" readonly>${esc(t)}</textarea><div class="row"><button class="pri" id="mCopy">복사</button></div>`);
+  $('#mCopy').onclick=()=>navigator.clipboard.writeText(t).then(()=>$('#mCopy').textContent='복사했습니다').catch(()=>{})};
+ $('#bImport').onclick=()=>{modal('불러오기',`<textarea rows="10" id="mTxt" placeholder="저장한 JSON을 붙여넣으십시오"></textarea><div class="row"><button class="pri" id="mGo">불러오기</button></div>`);
+  $('#mGo').onclick=()=>{try{const o=JSON.parse($('#mTxt').value);if(!o.info)throw 0;S=o;save();render()}catch(e){$('#mGo').textContent='형식이 맞지 않습니다'}}}}
+function modal(t,h){main.insertAdjacentHTML('afterbegin',`<div class="note" id="modal"><div class="row" style="justify-content:space-between"><b>${t}</b><button class="x" id="mClose">닫기</button></div>${h}</div>`);$('#mClose').onclick=()=>$('#modal').remove()}
+function flow(c){const f=[['수입금액 합계',c.totRev],['각사업연도소득',c.inc],['감면소득',c.exInc,1],['법인세 감면세액',c.red,1],['총 납부세액(법인세+농특세+지방소득세)',c.pay+c.nt+c.locPay]];
+ $('#flow').innerHTML=f.map(x=>`<div class="${x[2]?'hot':''}"><small>${x[0]}</small><b>${W(x[1])}원</b></div>`).join('')}
+const inp=(k,v,cls='num')=>`<input class="${cls}" data-k="${k}" value="${esc(cls==='num'?W(v).replace('△','-'):v)}" ${cls==='num'?'inputmode="numeric"':''}>`;
+const sel=(k,v,opts)=>`<select data-k="${k}">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])===String(v)?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+const segOpts=SEGS.map(s=>[s,SEG[s]]),attrOpts=[['COM','공통(안분)'],...segOpts];
+function setK(k,v,isNum){const p=k.split('.');let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p.at(-1)]=isNum?num(v):v}
+main.addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;setK(t.dataset.k,t.type==='checkbox'?t.checked:t.value,t.classList.contains('num'));save();live()});
+main.addEventListener('change',e=>{const t=e.target;if(t.dataset.k&&(t.tagName==='SELECT'||t.type==='checkbox'))render(true);if(t.classList?.contains('num')&&t.dataset.k)t.value=W(num(t.value)).replace('△','-')});
+main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const [act,arr,i]=b.dataset.act.split(':');
+ if(act==='del')S[arr].splice(+i,1);
+ if(act==='add'){if(arr==='rev')S.rev.push({name:'',seg:'G',pur:true,amt:0,cogs:0,sga:0});if(arr==='nopI')S.nop.push({kind:'I',name:'',amt:0,attr:'COM'});if(arr==='nopE')S.nop.push({kind:'E',name:'',amt:0,attr:'COM'});if(arr==='adjP')S.adj.push({side:'+',name:'',amt:0,disp:'',attr:'COM'});if(arr==='adjM')S.adj.push({side:'-',name:'',amt:0,disp:'',attr:'COM'})}
+ save();render(true)});
+function live(){const c=calc();flow(c);document.querySelectorAll('[data-out]').forEach(el=>{const f=OUT[el.dataset.out];if(f)el.innerHTML=f(c)})}
+const OUT={};
+
+/* ===================== 1. 일반사항 ===================== */
+const VIEWS={};
+VIEWS.info=c=>{const I=S.info;return `<h2>1. 일반사항 등록</h2><p class="lead">감면의 전제인 농어업경영정보 등록과 조합원 수를 입력합니다. 조합원 수는 감면 한도 계산에 직접 쓰입니다.</p>
+<div class="grid">
+<label>법인명${inp('info.name',I.name,'')}</label><label>사업자등록번호${inp('info.bizNo',I.bizNo,'')}</label>
+<label>사업연도 개시일<input type="date" data-k="info.fyStart" value="${esc(I.fyStart)}"></label><label>사업연도 종료일<input type="date" data-k="info.fyEnd" value="${esc(I.fyEnd)}"></label>
+<label>법인 농어업경영체 등록 여부${sel('info.reg',I.reg,[['Y','등록'],['N','미등록']])}</label>
+<label>사업연도 종료일 현재 등록 유효${sel('info.regEndOk',I.regEndOk,[['Y','유효(말소·변경 미이행 없음)'],['N','유효하지 않음']])}</label>
+<label>경영체 등록번호${inp('info.regNo',I.regNo,'')}</label><label>최초 등록일<input type="date" data-k="info.regDate" value="${esc(I.regDate)}"></label>
+<label>사업연도 종료일 현재 농업인 조합원 수(명)${inp('info.members',I.members)}</label><label>준조합원 수(명)${inp('info.assoc',I.assoc)}</label>
+<label>중소기업 해당 여부${sel('info.sme',I.sme,[['Y','중소기업(최저한세 7%)'],['N','일반법인']])}</label>
+</div><div data-out="infoChk">${OUT.infoChk(c)}</div>`};
+OUT.infoChk=c=>{const I=S.info,a=[];
+ a.push(`<tr><td>사업연도 월수</td><td class="n">${c.m}개월</td><td class="law">1개월 미만은 1개월로 계산 [가정: 시행령 제63조제1항 산식의 월수 계산 — 원문 확인]</td></tr>`);
+ a.push(`<tr><td>적용 법인세율</td><td class="n">${c.newRate?'10·20·22·25%':'9·19·21·24%'}</td><td class="law">법인세법 제55조제1항. 2025. 12. 개정으로 2026. 1. 1. 이후 개시 사업연도부터 각 구간 1%p 인상</td></tr>`);
+ a.push(`<tr><td>감면 기본요건(법인 경영정보 등록)</td><td class="n">${c.reg?'<span class="tag ok">충족</span>':'<span class="tag no">미충족 → 감면 배제</span>'}</td><td class="law">조특법 제66조제1항 "농어업경영체법 제4조에 따라 농어업경영정보를 등록한 영농조합법인". 미등록 사업연도 면제 배제를 정당하다고 본 결정: 조심2017구0243. 판정 시점을 사업연도 종료일로 둔 것은 실무 기준이며 법문에 판정 시점 규정은 확인하지 못했습니다.</td></tr>`);
+ a.push(`<tr><td>설립 인원(5인 이상)</td><td class="n">${num(I.members)>=5?'<span class="tag ok">충족</span>':'<span class="tag no">5인 미만</span>'}</td><td class="law">농어업경영체법 제16조(농업인 5인 이상 조합원). 명의대여로 형식만 갖춘 경우 영농조합법인으로 보지 않을 위험</td></tr>`);
+ a.push(`<tr><td>한도 계산용 조합원 수</td><td class="n">${c.n}명</td><td class="law">준조합원 ${num(I.assoc)}명은 제외 [가정: 시행령 제63조의 "조합원 수"에 준조합원 불포함, 사업연도 종료일 현재 인원 기준 — 원문 확인]</td></tr>`);
+ return `<h3>요건 판정</h3><table class="stack"><thead><tr><th>항목</th><th class="n">판정</th><th>근거·유의점</th></tr></thead><tbody>${a.join('')}</tbody></table>`};
+
+/* ===================== 2. 수익 ===================== */
+VIEWS.rev=c=>`<h2>2. 수익금액 구분 (목적사업 확인)</h2><p class="lead">사업별로 수입금액과 그 사업에 직접 대응하는 매출원가·판매비와관리비를 입력합니다. 다.~사. 사업은 정관과 농어업경영체법상 영농조합법인의 사업 범위에 들어야 감면 대상 "작물재배업 외 소득"이 되며, 표시를 해제하면 비감면으로 분류합니다.</p>
+<div class="scroll"><table class="stack"><thead><tr><th style="min-width:180px">사업명</th><th style="min-width:220px">소득 구분</th><th>목적사업</th><th class="n">수입금액</th><th class="n">직접 매출원가</th><th class="n">직접 판관비</th><th></th></tr></thead><tbody>
+${S.rev.map((r,i)=>`<tr><td>${inp(`rev.${i}.name`,r.name,'')}</td><td>${sel(`rev.${i}.seg`,r.seg,segOpts)}</td><td><input type="checkbox" data-k="rev.${i}.pur" ${r.pur?'checked':''}></td><td>${inp(`rev.${i}.amt`,r.amt)}</td><td>${inp(`rev.${i}.cogs`,r.cogs)}</td><td>${inp(`rev.${i}.sga`,r.sga)}</td><td><button class="x" data-act="del:rev:${i}">삭제</button></td></tr>`).join('')}
+</tbody></table></div><div class="row"><button data-act="add:rev">+ 사업 추가</button></div>
+<div data-out="revSum">${OUT.revSum(c)}</div>
+<details><summary>목적사업 판정 기준과 예규</summary><div class="note">
+<p><b>영농조합법인의 사업 범위</b>: 농업의 경영 및 부대사업, 농업 관련 공동이용시설의 설치·운영, 농산물의 공동출하·가공·수출, 농작업의 대행, 그 밖에 정관으로 정하는 사업(농어업경영체법 제16조 및 같은 법 시행령의 영농조합법인 사업 조항 — <span class="tag q">조문 번호·문언 원문 확인</span>).</p>
+<p><b>조특법 시행령 제63조제1항</b>: 작물재배업 외 소득은 위 사업 범위의 사업에서 발생한 소득에 한합니다.</p>
+<p><b>서면-2019-법인-0672(2020. 4. 10.)</b>: 조합원이 기른 한우를 법인이 사서 직매장에서 판매한 소득은 "작물재배업에서 발생하는 소득 외의 소득"에 해당한다고 보았습니다. 같은 문서에 수록된 관련 해석으로, 작물재배업을 하지 않는 법인이 농약·종자·배합사료만 판매하는 소득은 감면대상에 포함하지 않는다는 취지가 있습니다(원 문서번호 확인 필요).</p>
+<p><b>주유소 운영 소득</b>: 정관에 명시하고 장기간 운영했더라도 목적사업 해당성이 다투어진 조세심판 사례가 여러 건 있습니다. 결론이 사안별로 갈리므로 해당 사업은 사-2(비감면)로 두고 별도 검토하실 것을 권합니다.</p></div></details>`;
+OUT.revSum=c=>`<h3>구분별 수입금액 집계</h3><table class="stack"><thead><tr><th>소득 구분</th><th>감면 그룹</th><th class="n">수입금액</th><th class="n">구성비</th></tr></thead><tbody>
+${SEGS.map(s=>`<tr><td>${SEG[s]}</td><td>${GRP[grpOf(s)]}</td><td class="n">${W(c.rev[s])}</td><td class="n">${P(c.shRev[s])}</td></tr>`).join('')}
+<tr class="tot"><td colspan="2">합계</td><td class="n">${W(c.totRev)}</td><td class="n">100%</td></tr></tbody></table>
+${S.rev.some(r=>!r.pur&&!['A','B','X'].includes(r.seg))?'<div class="note warn">목적사업 표시가 해제된 사업은 사-2(비감면)로 옮겨 계산하였습니다.</div>':''}`;
+
+/* ===================== 3. 손익 ===================== */
+VIEWS.pl=c=>`<h2>3. 손익계정 (공통비·영업외손익)</h2><p class="lead">사업별로 나눌 수 없는 공통 매출원가·판관비와 영업외수익·비용을 입력합니다. 귀속을 지정하면 해당 사업에, "공통"이면 안분 기준에 따라 나눕니다.</p>
+<div class="grid"><label>공통 매출원가${inp('com.cogs',S.com.cogs)}</label><label>공통 판매비와관리비${inp('com.sga',S.com.sga)}</label>
+<label>공통손금 안분 기준${sel('com.basis',S.com.basis,[['cost','개별손금액 비율(업종이 다른 경우)'],['rev','수입금액 비율(업종이 같은 경우)']])}</label></div>
+<div class="note">법인세법 시행규칙 제76조제6항: 공통익금은 수입금액(매출액) 비율로, 공통손금은 같은 업종이면 수입금액 비율, 다른 업종이면 개별손금액 비율로 안분합니다. 작물재배업과 유통·가공은 업종이 다르므로 개별손금액 비율을 기본값으로 두었습니다.</div>
+${['I','E'].map(k=>`<h3>${k==='I'?'영업외수익':'영업외비용'}</h3><div class="scroll"><table class="stack"><thead><tr><th style="min-width:200px">계정과목</th><th class="n">금액</th><th style="min-width:220px">귀속</th><th></th></tr></thead><tbody>
+${S.nop.map((r,i)=>r.kind!==k?'':`<tr><td>${inp(`nop.${i}.name`,r.name,'')}</td><td>${inp(`nop.${i}.amt`,r.amt)}</td><td>${sel(`nop.${i}.attr`,r.attr,attrOpts)}</td><td><button class="x" data-act="del:nop:${i}">삭제</button></td></tr>`).join('')}
+</tbody></table></div><div class="row"><button data-act="add:nop${k}">+ ${k==='I'?'영업외수익':'영업외비용'} 추가</button></div>`).join('')}
+<div class="note chk">이자수익·배당금수익·목적외 임대료처럼 감면사업과 직접 관련이 없는 수익은 감면소득에서 제외하는 것이 일반적인 해석입니다. 사-2(비감면)로 지정하실 것을 권합니다. 감면사업에 직접 귀속되는 보조금·잡이익은 해당 사업으로 지정합니다. [가정: 개별 예규는 사안별 원문 확인]</div>
+<div data-out="plSum">${OUT.plSum(c)}</div>`;
+OUT.plSum=c=>`<h3>구분 손익계산서</h3><div class="scroll"><table><thead><tr><th>항목</th>${SEGS.map(s=>`<th class="n">${SEG[s].split(' ')[0]} ${SEG[s].split(' ').slice(1).join(' ').slice(0,8)}</th>`).join('')}<th class="n">합계</th></tr></thead><tbody>
+${[['수입금액','rev'],['직접 매출원가','dc'],['공통 매출원가 배분','cc'],['매출총이익','gp',1],['직접 판관비','ds'],['공통 판관비 배분','cs'],['영업이익','op',1],['영업외수익','noi'],['영업외비용','noe'],['법인세비용차감전순이익','pre',1]].map(([l,k,t])=>`<tr class="${t?'tot':''}"><td>${l}</td>${SEGS.map(s=>`<td class="n">${W(c.seg[s][k])}</td>`).join('')}<td class="n">${W(SEGS.reduce((a,s)=>a+c.seg[s][k],0))}</td></tr>`).join('')}
+<tr><td class="f">공통손금 안분비율</td>${SEGS.map(s=>`<td class="n f">${P(c.shC[s])}</td>`).join('')}<td></td></tr></tbody></table></div>`;
+
+/* ===================== 4. 세무조정 ===================== */
+VIEWS.adj=c=>`<h2>4. 법인세 세무조정사항</h2><p class="lead">세무조정계산서를 엑셀(xlsx·xls·csv)로 올리거나 표를 붙여넣으면 가산·차감 항목으로 읽어 들입니다. 귀속 사업을 지정하면 소득구분에 반영합니다.</p>
+<div class="drop" id="drop">여기에 엑셀 파일을 끌어 놓거나 <label style="color:var(--g);cursor:pointer;text-decoration:underline">파일 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label></div>
+<details><summary>엑셀 양식과 붙여넣기</summary><div class="note">
+<p><b>양식 1 (목록형)</b> 머리행: <code>구분 | 과목 | 금액 | 소득처분 | 귀속</code> — 구분은 익금산입·손금불산입(가산) 또는 손금산입·익금불산입(차감), 귀속은 식량/기타작물/대행/유통/가공/관광/기타/비감면 중 하나이며 비워 두면 공통입니다.</p>
+<p><b>양식 2 (세무조정계산서형)</b> 머리행에 <code>과목 | 금액 | 처분</code>이 좌우로 두 번 나오는 형태(좌: 익금산입 및 손금불산입, 우: 손금산입 및 익금불산입)도 자동으로 읽습니다.</p>
+<textarea id="paste" rows="5" placeholder="엑셀에서 머리행을 포함해 복사한 뒤 붙여넣으십시오"></textarea>
+<div class="row"><button class="pri" id="bPaste">붙여넣은 표 읽기</button><button id="bTpl">양식 복사</button><button id="bTplX">양식 엑셀 내려받기</button><label class="row" style="margin:0"><input type="checkbox" id="replace" checked> 기존 조정사항 대체</label></div><p id="impMsg"></p></div></details>
+${['+','-'].map(sd=>`<h3>${sd==='+'?'익금산입 및 손금불산입 (가산)':'손금산입 및 익금불산입 (차감)'}</h3><div class="scroll"><table class="stack"><thead><tr><th style="min-width:200px">과목</th><th class="n">금액</th><th>소득처분</th><th style="min-width:200px">귀속</th><th></th></tr></thead><tbody>
+${S.adj.map((r,i)=>r.side!==sd?'':`<tr><td>${inp(`adj.${i}.name`,r.name,'')}</td><td>${inp(`adj.${i}.amt`,r.amt)}</td><td>${inp(`adj.${i}.disp`,r.disp,'')}</td><td>${sel(`adj.${i}.attr`,r.attr,attrOpts)}</td><td><button class="x" data-act="del:adj:${i}">삭제</button></td></tr>`).join('')}
+</tbody></table></div><div class="row"><button data-act="add:adj${sd==='+'?'P':'M'}">+ 항목 추가</button></div>`).join('')}
+<div data-out="adjSum">${OUT.adjSum(c)}</div>`;
+OUT.adjSum=c=>`${c.excl.length?`<div class="note chk">법인세비용·지방소득세 손금불산입 ${c.excl.length}건(${W(c.excl.reduce((a,r)=>a+num(r.amt),0))}원)은 계산에서 제외하였습니다. 이 프로그램은 법인세비용차감전순이익에서 출발하므로 이를 더하면 이중 가산이 됩니다.</div>`:''}
+<table class="stack"><thead><tr><th>항목</th><th class="n">금액</th></tr></thead><tbody>
+<tr><td>법인세비용차감전순이익</td><td class="n">${W(c.pre)}</td></tr>
+<tr><td>(+) 익금산입·손금불산입 (제외분 차감 후)</td><td class="n">${W(SEGS.reduce((a,s)=>a+c.seg[s].adP,0))}</td></tr>
+<tr><td>(−) 손금산입·익금불산입</td><td class="n">${W(SEGS.reduce((a,s)=>a+c.seg[s].adM,0))}</td></tr>
+<tr class="tot"><td>각사업연도소득금액</td><td class="n">${W(c.inc)}</td></tr></tbody></table>`;
+function importRows(rows){rows=rows.map(r=>(r||[]).map(x=>String(x??'').trim()));
+ const hi=rows.findIndex(r=>r.some(x=>/금액/.test(x))&&r.some(x=>/과목|계정|구분/.test(x)));if(hi<0)return '머리행(과목·금액)을 찾지 못했습니다.';
+ const h=rows[hi],amtIdx=h.map((x,i)=>/금액/.test(x)?i:-1).filter(i=>i>=0),out=[];
+ const attr=t=>{t=t||'';return /식량|곡물/.test(t)?'A':/기타\s*작물|작물/.test(t)?'B':/대행/.test(t)?'C':/유통/.test(t)?'D':/가공|제조/.test(t)?'E':/관광|휴양/.test(t)?'F':/목적외|비감면/.test(t)?'X':/기타/.test(t)?'G':'COM'};
+ const nameIdx=(from,to)=>{for(let i=from;i<to;i++)if(/과목|계정/.test(h[i]))return i;return from};
+ const dispIdx=(from,to)=>{for(let i=from;i<to;i++)if(/처분/.test(h[i]))return i;return -1};
+ const attrIdx=h.findIndex(x=>/귀속|사업/.test(x));
+ if(amtIdx.length>=2){const mid=amtIdx[1]-1,L=[0,mid],R=[mid,h.length];
+  [['+',L,amtIdx[0]],['-',R,amtIdx[1]]].forEach(([sd,[a,b],ai])=>{const ni=nameIdx(a,ai+1),di=dispIdx(ai,b);
+   rows.slice(hi+1).forEach(r=>{const v=num(r[ai]);if(!v||/합계|소계|계$/.test(r[ni]||''))return;out.push({side:sd,name:r[ni]||'',amt:v,disp:di>=0?r[di]:'',attr:'COM'})})})}
+ else{const gi=h.findIndex(x=>/구분/.test(x)),ni=h.findIndex(x=>/과목|계정/.test(x)),di=h.findIndex(x=>/처분/.test(x)),ai=amtIdx[0];
+  rows.slice(hi+1).forEach(r=>{const v=num(r[ai]);if(!v)return;const g=r[gi]||'';const sd=/손금산입|익금불산입|차감|\-/.test(g)?'-':'+';
+   if(/합계|소계/.test(r[ni>=0?ni:gi]||''))return;out.push({side:sd,name:r[ni>=0?ni:gi]||'',amt:Math.abs(v),disp:di>=0?r[di]:'',attr:attrIdx>=0?attr(r[attrIdx]):'COM'})})}
+ if(!out.length)return '읽어 들일 금액 행이 없습니다.';
+ if($('#replace')?.checked!==false)S.adj=out;else S.adj.push(...out);save();render(true);return `${out.length}건을 읽어 들였습니다. 귀속 사업을 확인하십시오.`}
+function bindAdj(){const drop=$('#drop'),file=$('#file'),msg=t=>{const m=$('#impMsg');if(m)m.textContent=t;else alert0(t)};
+ const readFile=f=>{if(!window.XLSX){msg('엑셀 해석 모듈을 불러오지 못했습니다. 표를 붙여넣어 주십시오.');return}
+  f.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];const r=importRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false}));setTimeout(()=>{const m=$('#impMsg');if(m)m.textContent=r;else modal('가져오기 결과',`<p>${esc(r)}</p>`)},0)}).catch(()=>msg('파일을 읽지 못했습니다.'))};
+ file.onchange=()=>file.files[0]&&readFile(file.files[0]);
+ drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0])};
+ const TPL='구분\t과목\t금액\t소득처분\t귀속\n손금불산입\t접대비 한도초과\t3500000\t기타사외유출\t공통\n손금불산입\t감가상각비 한도초과\t4200000\t유보\t가공\n손금산입\t전기 대손충당금 추인\t1200000\t△유보\t공통';
+ $('#bPaste').onclick=()=>{const r=importRows($('#paste').value.split(/\r?\n/).map(l=>l.split('\t')));modal('가져오기 결과',`<p>${esc(r)}</p>`)};
+ $('#bTpl').onclick=()=>navigator.clipboard.writeText(TPL).then(()=>$('#bTpl').textContent='복사했습니다').catch(()=>{$('#paste').value=TPL});
+ $('#bTplX').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(TPL.split('\n').map(l=>l.split('\t')));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'세무조정');XLSX.writeFile(wb,'세무조정_양식.xlsx')}catch(e){$('#paste').value=TPL}}}
+function alert0(t){modal('알림',`<p>${esc(t)}</p>`)}
+
+/* ===================== 5. 소득구분 ===================== */
+VIEWS.inc=c=>`<h2>5. 소득구분계산서</h2><p class="lead">손익과 세무조정을 사업별로 합산하여 감면 그룹별 각사업연도소득을 구합니다.</p><div data-out="incT">${OUT.incT(c)}</div>`;
+OUT.incT=c=>`<div class="scroll"><table class="stack"><thead><tr><th>소득 구분</th><th class="n">수입금액</th><th class="n">세전순이익</th><th class="n">(+)가산조정</th><th class="n">(−)차감조정</th><th class="n">각사업연도소득</th></tr></thead><tbody>
+${SEGS.map(s=>{const x=c.seg[s];return `<tr><td>${SEG[s]}</td><td class="n">${W(x.rev)}</td><td class="n">${W(x.pre)}</td><td class="n">${W(x.adP)}</td><td class="n">${W(x.adM)}</td><td class="n"><b>${W(x.inc)}</b></td></tr>`}).join('')}
+<tr class="tot"><td>합계</td><td class="n">${W(c.totRev)}</td><td class="n">${W(c.pre)}</td><td class="n">${W(SEGS.reduce((a,s)=>a+c.seg[s].adP,0))}</td><td class="n">${W(SEGS.reduce((a,s)=>a+c.seg[s].adM,0))}</td><td class="n">${W(c.inc)}</td></tr></tbody></table></div>
+<h3>감면 그룹별 집계</h3><table class="stack"><thead><tr><th>그룹</th><th>포함 구분</th><th class="n">수입금액</th><th class="n">소득금액</th></tr></thead><tbody>
+${['A','B','N','X'].map(g=>`<tr><td>${GRP[g]}</td><td class="f">${SEGS.filter(s=>grpOf(s)===g).map(s=>SEG[s].split(' ')[0]).join(' ')}</td><td class="n">${W(c.GR[g])}</td><td class="n">${W(c.G[g])}</td></tr>`).join('')}</tbody></table>
+<div class="note">작물재배업 외 소득(다.~사-1.)은 하나의 한도를 공유하므로 그룹 안에서 이익과 손실을 통산하였습니다 [가정]. 그룹 소득이 음수이면 감면대상 소득은 0으로 봅니다.</div>`;
+
+/* ===================== 6. 감면세액 ===================== */
+VIEWS.exm=c=>{const T=S.tax;return `<h2>6. 과세표준과 감면세액 (조특법 제66조제1항)</h2><p class="lead">이월결손금·비과세·소득공제를 반영해 과세표준을 구하고, 한도를 적용한 감면소득으로 감면세액을 계산합니다.</p>
+<div class="grid"><label>이월결손금 (공제 대상액)${inp('tax.nol',T.nol)}</label>
+<label>이월결손금 발생 사업${sel('tax.nolAttr',T.nolAttr,[['ratio','구분 불분명 — 소득비율 안분'],['ex','감면사업에서 발생'],['non','비감면사업에서 발생']])}</label>
+<label>비과세소득${inp('tax.nontax',T.nontax)}</label><label>소득공제${inp('tax.ded',T.ded)}</label>
+<label>비과세·소득공제 중 감면사업 관련분${inp('tax.dedEx',T.dedEx)}</label></div>
+<div data-out="exmT">${OUT.exmT(c)}</div>`};
+OUT.exmT=c=>{const n=c.n,m=c.m,R=[];
+ R.push(['각사업연도소득금액','',c.inc,'법인세법 제14조']);
+ R.push(['(−) 이월결손금',`min(입력액, 소득×${c.nolLimRate*100}%)`,c.nol,'법인세법 제13조제1항 (중소기업 100%, 그 외 80%)']);
+ R.push(['(−) 비과세·소득공제','',num(S.tax.nontax)+num(S.tax.ded),'법인세법 제13조']);
+ R.push(['과세표준','',c.base,'',1]);
+ const rows=R.map(r=>`<tr class="${r[4]?'tot':''}"><td>${r[0]}</td><td class="f">${r[1]}</td><td class="n">${W(r[2])}</td><td class="law">${r[3]}</td></tr>`).join('');
+ const E=[
+  ['① 식량작물재배업소득','그룹 소득(음수면 0) 전액',c.eA,'조특법 제66조제1항, 시행령 제63조제1항: 곡물 및 기타 식량작물재배업소득 전액 면제'],
+  ['② 기타 작물재배업 한도',`6억원 × ${n}명 × ${m}/12`,c.limB,'시행령 제63조제1항제1호 [산식은 예규 인용 문언 기준 — 원문 확인]'],
+  ['  해당 수입금액','',c.GR.B,''],
+  ['  면제비율',`min(1, ${W(c.limB)} ÷ ${W(c.GR.B)})`,null,P(c.bRatio)],
+  ['  기타 작물재배업 감면소득',`${W(Math.max(0,c.G.B))} × ${P(c.bRatio)}`,c.eB,'수입금액이 한도 이하이면 소득 전액'],
+  ['③ 작물재배업 외 소득 한도',`1,200만원 × ${n}명 × ${m}/12`,c.limN,'시행령 제63조제1항제2호 [원문 확인]'],
+  ['  작물재배업 외 감면소득',`min(${W(Math.max(0,c.G.N))}, ${W(c.limN)})`,c.eN,'다.~사-1. 그룹 통산 소득과 한도 중 작은 금액'],
+  ['감면대상소득 합계 (①+②+③)',c.reg?'':'경영정보 미등록 → 0',c.eSum,'',1],
+  ['(−) 감면사업 귀속 이월결손금',S.tax.nolAttr==='ratio'?`${W(c.nol)} × min(1, ${W(c.eSum)}/${W(c.inc)})`:S.tax.nolAttr==='ex'?'전액':'해당 없음',c.nolEx,'법인세법 시행령 제96조 [불분명 시 소득비율 안분은 가정]'],
+  ['(−) 감면사업 관련 비과세·소득공제','',num(S.tax.dedEx),'법인세법 시행령 제96조'],
+  ['감면소득','min(과세표준, 위 차감 후 금액)',c.exInc,'',1],
+  ['산출세액',c.tx.txt,c.calcTax,`법인세법 제55조 (${c.newRate?'2026. 1. 1. 이후 개시 사업연도':'2023~2025 개시 사업연도'})`],
+  ['감면세액(최저한세 적용 전)',`${W(c.calcTax)} × ${W(c.exInc)} ÷ ${W(c.base)}`,c.red0,'산출세액 × 감면소득 ÷ 과세표준 (법인세법 제59조·시행령 제96조)',1]];
+ return `<h3>과세표준</h3><table class="stack"><thead><tr><th>항목</th><th>산식</th><th class="n">금액</th><th>근거</th></tr></thead><tbody>${rows}</tbody></table>
+<h3>감면소득과 감면세액</h3><table class="stack"><thead><tr><th>항목</th><th>산식</th><th class="n">금액</th><th>근거</th></tr></thead><tbody>
+${E.map(r=>`<tr class="${r[4]?'tot':''}"><td>${r[0]}</td><td class="f">${r[1]}</td><td class="n">${r[2]===null?r[3]:W(r[2])}</td><td class="law">${r[2]===null?'':r[3]}</td></tr>`).join('')}</tbody></table>
+${!c.reg?'<div class="note warn">법인의 농어업경영정보 등록이 확인되지 않아 감면을 적용하지 않았습니다(조특법 제66조제1항, 조심2017구0243).</div>':''}
+<div class="note">신청: 과세표준신고와 함께 세액면제신청서, 면제세액계산서, 농어업경영체 등록(변경등록) 확인서를 관할 세무서장에게 제출합니다(시행령 제63조). 확인서 미제출만으로 면제를 배제할 수 없다는 판결: 대법원 2019두55972 [판결 일자 원문 확인].</div>`};
+
+/* ===================== 7. 최저한세·농특세 ===================== */
+VIEWS.mt=c=>{const T=S.tax;return `<h2>7. 최저한세와 농어촌특별세</h2><p class="lead">감면 후 세액이 최저한세에 못 미치면 그 차액만큼 감면·공제를 배제합니다. 이어서 결정세액·납부세액과 농어촌특별세를 계산합니다.</p>
+<div class="grid"><label>최저한세 적용${sel('tax.mtOn',T.mtOn,[['Y','적용 (조특법 제132조 열거 감면)'],['N','적용 안 함']])}</label>
+<label>배제 순서${sel('tax.mtOrder',T.mtOrder,[['credit','세액공제 먼저 배제 (이월공제 가능)'],['red','감면세액 먼저 배제']])}</label>
+<label>최저한세 대상 손금산입·비과세·소득공제 가산액${inp('tax.mtAdd',T.mtAdd)}</label>
+<label>최저한세 대상 세액공제${inp('tax.crMT',T.crMT)}</label><label>최저한세 대상 외 세액공제${inp('tax.crNon',T.crNon)}</label>
+<label>가산세${inp('tax.pen',T.pen)}</label><label>기납부세액(중간예납·원천징수)${inp('tax.pre',T.pre)}</label>
+<label>제66조 감면분 농특세${sel('tax.ntExempt',T.ntExempt,[['Y','비과세로 처리'],['N','과세(감면세액×20%)']])}</label>
+<label>농특세 과세대상 세액공제액${inp('tax.crNT',T.crNT)}</label></div>
+<div data-out="mtT">${OUT.mtT(c)}</div>`};
+OUT.mtT=c=>{const T=S.tax;return `<h3>최저한세 검토</h3><table class="stack"><thead><tr><th>항목</th><th>산식</th><th class="n">금액</th><th>근거</th></tr></thead><tbody>
+<tr><td>감면 전 과세표준</td><td class="f">과세표준 + 가산액</td><td class="n">${W(c.mtBase)}</td><td class="law">조특법 제132조제1항</td></tr>
+<tr><td>최저한세</td><td class="f">${c.mtTxt}</td><td class="n">${W(c.mtTax)}</td><td class="law">${S.info.sme==='Y'?'중소기업 7%':'일반법인 10%(100억 이하)·12%(1천억 이하)·17%'} — 조특법 제132조제1항제1호</td></tr>
+<tr><td>감면 후 세액</td><td class="f">${W(c.calcTax)} − ${W(c.red0)} − ${W(c.crMT0)}</td><td class="n">${W(c.after)}</td><td class="law">산출세액 − 감면세액 − 최저한세 대상 세액공제</td></tr>
+<tr class="tot"><td>최저한세 배제액</td><td class="f">${T.mtOn!=='Y'?'적용 안 함':c.after<c.mtTax?`${W(c.mtTax)} − ${W(c.after)}`:'감면 후 세액 ≥ 최저한세'}</td><td class="n">${W(c.cut)}</td><td class="law">세액공제 배제 ${W(c.cutCr)} / 감면 배제 ${W(c.cutRed)}</td></tr>
+</tbody></table>
+<div class="note chk">조특법 제132조제1항제2호는 최저한세가 적용되는 세액감면으로 "제66조부터 제68조까지"를 열거하고 있는 것으로 파악하고 있습니다. 이 환경에서는 원문에 접속하지 못하여 대조하지 못했으므로 <b>원문 확인</b>이 필요합니다. 최저한세로 배제된 세액공제는 조특법 제144조에 따라 이월공제할 수 있으나, 배제된 감면세액은 이월되지 않습니다. 그래서 세액공제를 먼저 배제하는 것을 기본값으로 두었습니다.</div>
+<h3>법인세 결정세액과 납부세액</h3><table class="stack"><thead><tr><th>항목</th><th class="n">금액</th></tr></thead><tbody>
+<tr><td>산출세액</td><td class="n">${W(c.calcTax)}</td></tr><tr><td>(−) 감면세액 (제66조, 최저한세 적용 후)</td><td class="n">${W(c.red)}</td></tr>
+<tr><td>(−) 최저한세 대상 세액공제</td><td class="n">${W(c.crMT)}</td></tr><tr><td>(−) 최저한세 대상 외 세액공제</td><td class="n">${W(c.crNon)}</td></tr>
+<tr class="tot"><td>결정세액</td><td class="n">${W(c.decided)}</td></tr><tr><td>(+) 가산세</td><td class="n">${W(num(T.pen))}</td></tr><tr><td>(−) 기납부세액</td><td class="n">${W(num(T.pre))}</td></tr>
+<tr class="key"><td>차감 납부할 법인세</td><td class="n">${W(c.pay)}</td></tr></tbody></table>
+<h3>농어촌특별세</h3><table class="stack"><thead><tr><th>항목</th><th>산식</th><th class="n">금액</th><th>근거</th></tr></thead><tbody>
+<tr><td>제66조 감면세액 중 과세분</td><td class="f">${T.ntExempt==='Y'?'비과세':'감면세액 전액'}</td><td class="n">${W(c.ntRed)}</td><td class="law">농어촌특별세법 제4조(비과세) — 농어업인 또는 농어업인 조합원 단체에 대한 감면으로서 대통령령으로 정하는 것</td></tr>
+<tr><td>(+) 농특세 과세대상 세액공제</td><td class="f"></td><td class="n">${W(num(T.crNT))}</td><td class="law">예: 통합투자세액공제 등</td></tr>
+<tr class="key"><td>농어촌특별세</td><td class="f">${W(c.ntBase)} × 20%</td><td class="n">${W(c.nt)}</td><td class="law">농어촌특별세법 제5조제1항제1호</td></tr></tbody></table>
+<div class="note chk">영농조합법인의 제66조 법인세 면제분은 농특세법 제4조와 같은 법 시행령 제4조에 따라 농특세를 비과세하는 것으로 실무가 처리하고 있습니다. 시행령의 해당 항·호 문언은 이 환경에서 원문 대조를 하지 못했으므로 <b>신고 전 원문 확인</b>이 필요합니다. 비과세가 아닌 것으로 확인되면 위 설정을 "과세"로 바꾸십시오.</div>`};
+
+/* ===================== 8. 지방소득세 ===================== */
+VIEWS.loc=c=>{const T=S.tax;return `<h2>8. 법인지방소득세</h2><p class="lead">법인지방소득세는 법인세와 별개의 독립세로 계산합니다. 과세표준은 법인세 과세표준과 같습니다.</p>
+<div class="grid"><label>지방소득세 감면율(%) — 근거 확인 시에만 입력${inp('tax.locEx',T.locEx)}</label><label>가산세${inp('tax.locPen',T.locPen)}</label><label>기납부세액(특별징수 등)${inp('tax.locPre',T.locPre)}</label></div>
+<div data-out="locT">${OUT.locT(c)}</div>`};
+OUT.locT=c=>`<table class="stack"><thead><tr><th>항목</th><th>산식</th><th class="n">금액</th><th>근거</th></tr></thead><tbody>
+<tr><td>과세표준</td><td class="f">법인세 과세표준과 동일</td><td class="n">${W(c.base)}</td><td class="law">지방세법 제103조의19</td></tr>
+<tr><td>산출세액</td><td class="f">${c.ltx.txt}</td><td class="n">${W(c.ltx.t)}</td><td class="law">지방세법 제103조의20 (${c.newRate?'1.0·2.0·2.2·2.5%':'0.9·1.9·2.1·2.4%'})</td></tr>
+<tr><td>(−) 감면세액</td><td class="f">산출세액 × 감면소득비율 × ${num(S.tax.locEx)}%</td><td class="n">${W(c.locRed)}</td><td class="law">입력한 감면율 적용</td></tr>
+<tr class="tot"><td>결정세액</td><td></td><td class="n">${W(c.locDec)}</td><td></td></tr>
+<tr><td>(+) 가산세 (−) 기납부세액</td><td></td><td class="n">${W(num(S.tax.locPen)-num(S.tax.locPre))}</td><td></td></tr>
+<tr class="key"><td>납부할 법인지방소득세</td><td></td><td class="n">${W(c.locPay)}</td><td class="law">사업연도 종료일부터 4개월 이내 신고·납부 (지방세법 제103조의23)</td></tr></tbody></table>
+<div class="note chk">조특법 제66조의 법인세 면제는 법인지방소득세에 자동으로 미치지 않습니다. 2014년 법인지방소득세가 독립세로 바뀐 뒤에는 지방세특례제한법에 별도 감면 규정이 있어야 감면됩니다. 영농조합법인 소득에 대한 법인지방소득세 감면 조문은 이번 작성 시 확인하지 못했으므로 감면율 0%(전액 과세)를 기본값으로 두었습니다. 지특법 원문에서 감면 근거가 확인되면 감면율을 입력하십시오. 참고로 지특법 제11조는 취득세·재산세 감면 규정입니다.</div>
+<div class="note">참고: 법인세 감면소득이 커서 법인세가 거의 없더라도 법인지방소득세는 과세표준 전체에 대해 계산되므로 납부세액이 생길 수 있습니다.</div>`;
+
+/* ===================== 9. 요약 ===================== */
+VIEWS.sum=c=>`<h2>9. 요약과 확인 사항</h2><div data-out="sumT">${OUT.sumT(c)}</div>`;
+OUT.sumT=c=>{const I=S.info,iss=[];
+ if(!c.reg)iss.push(['감면 배제','법인의 농어업경영정보 등록이 사업연도 종료일 현재 유효하지 않아 감면을 적용하지 않았습니다.','no']);
+ if(num(I.members)<5)iss.push(['설립 요건','농업인 조합원이 5인 미만입니다. 영농조합법인 요건과 한도 계산을 다시 확인하십시오.','no']);
+ if(c.cut>0)iss.push(['최저한세',`최저한세로 ${W(c.cut)}원이 배제되었습니다(세액공제 ${W(c.cutCr)}원, 감면 ${W(c.cutRed)}원).`,'q']);
+ if(c.GR.B>c.limB)iss.push(['기타 작물재배업 한도',`수입금액이 한도 ${W(c.limB)}원을 넘어 소득의 ${P(c.bRatio)}만 면제되었습니다.`,'q']);
+ if(c.G.N>c.limN)iss.push(['작물재배업 외 한도',`소득 ${W(c.G.N)}원 중 한도 ${W(c.limN)}원만 면제되었습니다.`,'q']);
+ if(c.G.X>0)iss.push(['비감면 소득',`목적사업 외·비감면 소득 ${W(c.G.X)}원은 과세됩니다.`,'q']);
+ if(c.excl.length)iss.push(['세무조정','법인세비용 관련 손금불산입 항목을 계산에서 제외했습니다.','q']);
+ const legal=[['법인세율 10·20·22·25%','2026. 1. 1. 이후 개시 사업연도, 법인세법 제55조','ok','2025. 12. 개정 반영(공개 자료로 확인)'],
+ ['제66조 감면 일몰','현행 "2026. 12. 31. 이전 끝나는 과세연도". 2026. 12. 2. 국회 의결로 상시화','q','공포 법률·부칙 확인'],
+ ['시행령 제63조 한도 산식','6억원×조합원 수×월수/12, 1,200만원×조합원 수×월수/12','q','예규(서면-2019-법인-0672 등) 인용 문언 기준'],
+ ['최저한세 대상 여부','조특법 제132조제1항제2호 "제66조부터 제68조까지"','q','원문 대조 미실시'],
+ ['농특세 비과세','농특세법 제4조, 시행령 제4조','q','원문 대조 미실시'],
+ ['법인지방소득세 감면','지특법상 근거 조문 미확인 → 전액 과세로 계산','q','원문 확인'],
+ ['조합원 수 산정','준조합원 제외, 사업연도 종료일 현재','q','[가정]']];
+ return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+<div><small>법인세 감면세액</small><div class="big">${W(c.red)}</div></div><div><small>납부할 법인세</small><div class="big">${W(c.pay)}</div></div>
+<div><small>농어촌특별세</small><div class="big">${W(c.nt)}</div></div><div><small>법인지방소득세</small><div class="big">${W(c.locPay)}</div></div></div>
+<h3>세액 총괄</h3><table class="stack"><thead><tr><th>세목</th><th class="n">산출세액</th><th class="n">감면·공제</th><th class="n">결정세액</th><th class="n">납부할 세액</th><th>신고기한</th></tr></thead><tbody>
+<tr><td>법인세</td><td class="n">${W(c.calcTax)}</td><td class="n">${W(c.red+c.crMT+c.crNon)}</td><td class="n">${W(c.decided)}</td><td class="n">${W(c.pay)}</td><td>종료일부터 3개월 (법인세법 제60조)</td></tr>
+<tr><td>농어촌특별세</td><td class="n">${W(c.nt)}</td><td class="n">0</td><td class="n">${W(c.nt)}</td><td class="n">${W(c.nt)}</td><td>법인세와 함께</td></tr>
+<tr><td>법인지방소득세</td><td class="n">${W(c.ltx.t)}</td><td class="n">${W(c.locRed)}</td><td class="n">${W(c.locDec)}</td><td class="n">${W(c.locPay)}</td><td>종료일부터 4개월</td></tr>
+<tr class="key"><td>합계</td><td></td><td></td><td></td><td class="n">${W(c.pay+c.nt+c.locPay)}</td><td></td></tr></tbody></table>
+<h3>검토 쟁점</h3>${iss.length?`<table class="stack"><thead><tr><th>구분</th><th>내용</th></tr></thead><tbody>${iss.map(x=>`<tr><td><span class="tag ${x[2]}">${x[0]}</span></td><td>${x[1]}</td></tr>`).join('')}</tbody></table>`:'<p>특이 쟁점이 없습니다.</p>'}
+<h3>법령 확인 내역 (기준일 2026. 12. 7.)</h3><table class="stack"><thead><tr><th>항목</th><th>적용 내용</th><th>상태</th><th>비고</th></tr></thead><tbody>
+${legal.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td><span class="tag ${x[2]}">${x[2]==='ok'?'확인':'확인 필요'}</span></td><td class="f">${x[3]}</td></tr>`).join('')}</tbody></table>
+<h3>요약</h3><div class="note"><p>${esc(I.name||'대상 법인')}의 ${esc(I.fyStart)}~${esc(I.fyEnd)} 사업연도 각사업연도소득은 ${W(c.inc)}원, 과세표준은 ${W(c.base)}원입니다. 이 중 조특법 제66조제1항의 감면소득은 ${W(c.exInc)}원(식량작물 ${W(c.eA)}원, 기타 작물재배업 ${W(c.eB)}원, 작물재배업 외 ${W(c.eN)}원)입니다.</p>
+<p>산출세액 ${W(c.calcTax)}원에 대한 감면세액은 ${W(c.red0)}원이며, 최저한세 검토 후 ${W(c.red)}원을 감면합니다. 납부할 법인세는 ${W(c.pay)}원, 농어촌특별세는 ${W(c.nt)}원, 법인지방소득세는 ${W(c.locPay)}원으로 합계 ${W(c.pay+c.nt+c.locPay)}원입니다.</p>
+<p>"확인 필요"로 표시한 항목은 이 프로그램을 만든 환경에서 국가법령정보센터 원문에 접속하지 못해 대조하지 못한 사항입니다. 신고 전 원문으로 확인하시기 바랍니다.</p></div>`};
+
+/* ===================== 라우팅 ===================== */
+function render(keep){const y=keep?scrollY:0;const c=calc();nav();flow(c);main.innerHTML=VIEWS[cur](c);if(cur==='adj')bindAdj();if(!keep)scrollTo(0,0);else scrollTo(0,y)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(STEPS.some(x=>x[0]===h)){cur=h;render()}});
+render();
+}
+</script>
+</body>
+</html>
